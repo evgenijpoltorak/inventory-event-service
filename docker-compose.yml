@@ -1,0 +1,42 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: inventory-postgres
+    environment:
+      POSTGRES_USER: app
+      POSTGRES_PASSWORD: secret
+      POSTGRES_DB: inventory
+    command: postgres -c shared_buffers=64MB -c max_connections=30
+    ports:
+      - "5432:5432"
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+    mem_limit: 256m
+
+  redis:
+    image: redis:7-alpine
+    container_name: inventory-redis
+    command: redis-server --maxmemory 64mb --maxmemory-policy allkeys-lru
+    ports:
+      - "6379:6379"
+    mem_limit: 128m
+
+  kafka:
+    image: redpandadata/redpanda:v24.1.4
+    container_name: inventory-kafka
+    command:
+      - redpanda start
+      - --overprovisioned
+      - --smp 1
+      - --memory 256M
+      - --reserve-memory 0M
+      - --node-id 0
+      - --check=false
+      - --kafka-addr internal://0.0.0.0:29092,external://0.0.0.0:9092
+      - --advertise-kafka-addr internal://kafka:29092,external://localhost:9092
+    ports:
+      - "5435:5432"
+    mem_limit: 384m
+
+volumes:
+  pg_data:
